@@ -4,7 +4,24 @@ Everything below runs on the Raspberry Pi 5 (16 GB), reached over SSH from the P
 
 ## 1. System
 
-- Raspberry Pi OS **Lite, 64-bit** (no desktop: fewer background processes during runs).
+- My board runs **Kali Linux (arm64)**, not Raspberry Pi OS. llama.cpp does not care, but
+  two things do:
+  - Kali boots into a desktop. A desktop session adds background CPU load and memory use,
+    so measurement runs happen in text mode. The switch is reversible and only lasts until
+    the next reboot:
+
+    ```bash
+    sudo systemctl isolate multi-user.target   # stop the desktop for the campaign
+    sudo systemctl isolate graphical.target    # bring it back afterwards
+    ```
+
+    The smoke test logs whether a display manager was running, so a run done with the
+    desktop up can be spotted later.
+  - `vcgencmd` (the firmware tool that reports throttling) may be missing. Temperature and
+    CPU clock are read from sysfs instead, which always works. The throttle mask has no
+    sysfs equivalent: if `command -v vcgencmd` prints nothing, try
+    `sudo apt-get install raspi-utils` (or `libraspberrypi-bin` on older repos). Without
+    it the scripts log `unavailable` instead of a mask.
 - Official 27 W USB-C power supply. A weaker supply triggers under-voltage, which caps the
   CPU clock and silently ruins a speed measurement; `vcgencmd get_throttled` is logged
   before and after every run to catch it.
@@ -29,6 +46,8 @@ cd pi5-llm-quant-map
 bash bench/pi_setup.sh
 ```
 
+Run the scripts with `bash` explicitly: Kali's default shell is zsh.
+
 The build goes to `~/llama.cpp/build/bin`, outside this repo.
 
 ## 3. Smoke test
@@ -44,4 +63,5 @@ bash bench/smoke_test.sh ~/models/qwen2.5-0.5b-instruct-q4_0.gguf
 ```
 
 Outputs land in `results/raw/smoke/`: `llama_bench.json`, `time.txt` (peak RSS) and
-`env.txt` (OS, governor, llama.cpp tag, model hash, temperature and throttle state).
+`env.txt` (OS, governor, desktop on or off, llama.cpp tag, model hash, temperature, CPU
+clock and throttle state before and after).

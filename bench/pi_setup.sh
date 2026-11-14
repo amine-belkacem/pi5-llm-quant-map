@@ -11,7 +11,7 @@ TAG="$(tr -d '[:space:]' < "$REPO_ROOT/LLAMA_CPP_VERSION")"
 LLAMA_DIR="${LLAMA_DIR:-$HOME/llama.cpp}"
 
 if [[ "$(uname -m)" != "aarch64" ]]; then
-    echo "This script is meant for the 64-bit Pi OS (aarch64), found $(uname -m)." >&2
+    echo "This script is meant for a 64-bit OS on the Pi (aarch64), found $(uname -m)." >&2
     exit 1
 fi
 
