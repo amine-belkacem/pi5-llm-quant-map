@@ -1,0 +1,29 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  python:
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        # 3.11 is what Raspberry Pi OS Bookworm ships, 3.12 is the newer baseline.
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install -r requirements-dev.txt
+      - run: pip install -e . --no-deps
+      - run: python -m pytest -v
+
+  shell:
+    # The Pi scripts cannot run here (no vcgencmd, no aarch64), but shellcheck catches
+    # quoting and unset-variable mistakes before they cost a 30-minute run on the board.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck bench/*.sh

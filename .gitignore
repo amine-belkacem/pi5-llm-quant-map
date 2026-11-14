@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+
+# Model weights never go into git: they are large and some licences forbid redistribution.
+models/
+*.gguf
+*.safetensors
+
+# llama.cpp checkout and build live outside the repo (see docs/setup.md)
+llama.cpp/
+build/

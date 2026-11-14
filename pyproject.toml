@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "quantmap"
+version = "0.0.1"
+description = "Measuring what quantization really costs for small LLMs on a Raspberry Pi 5 (llama.cpp)"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Mohamed Amine Belkacem" }]
+requires-python = ">=3.10"
+# J0 only needs the standard library. pandas/matplotlib arrive with the first figures (J1).
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
