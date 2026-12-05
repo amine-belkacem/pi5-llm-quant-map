@@ -1,8 +1,9 @@
 """Parser tests.
 
 llama_bench_handmade.json is written by hand following the llama-bench JSON layout, with
-round numbers so the expected values are obvious. A file produced by the real binary on the
-Pi is added as a second fixture once the smoke test has run (J0).
+round numbers so the expected values are obvious. llama_bench_pi5_smoke.json is the untouched
+output of the J0 smoke run on the Pi 5 (llama.cpp b12387, Qwen2.5-0.5B Q4_0): it proves the
+parser reads what the real binary writes, not what I think it writes.
 """
 
 import json
@@ -12,8 +13,35 @@ import pytest
 
 from helpers import check
 from quantmap.llama_bench import load_llama_bench, parse_llama_bench
+from quantmap.memory import decode_upper_bound_tps
 
 DATA = Path(__file__).parent / "data"
+
+
+def test_real_pi5_output():
+    pp, tg = load_llama_bench(DATA / "llama_bench_pi5_smoke.json")
+    check(pp.test_name, "pp512", "nom du test prefill (fichier reel)")
+    check(tg.test_name, "tg128", "nom du test decode (fichier reel)")
+    check(pp.build_commit, "a956a852c", "commit llama.cpp")
+    check(pp.model_size_bytes, 422_782_464, "taille du modele")
+
+    # pp512 samples: 230.182 + 251.247 + 296.675 + 261.687 + 251.519 = 1291.310
+    #                1291.310 / 5 = 258.262  (llama-bench's own avg_ts: 258.262227)
+    check(pp.tokens_per_s.mean, 258.262, "moyenne pp512 recalculee", rel=1e-6)
+    # tg128 samples: 27.8976 + 27.549 + 27.5529 + 27.471 + 27.4047 = 137.8752
+    #                137.8752 / 5 = 27.57504  (llama-bench's own avg_ts: 27.575039)
+    check(tg.tokens_per_s.mean, 27.57504, "moyenne tg128 recalculee", rel=1e-6)
+
+
+def test_real_decode_stays_under_bandwidth_ceiling():
+    # 17.068e9 B/s / 422 782 464 B = 40.37 tok/s at most; measured 27.6 tok/s
+    _, tg = load_llama_bench(DATA / "llama_bench_pi5_smoke.json")
+    ceiling = decode_upper_bound_tps(tg.model_size_bytes)
+    check(round(ceiling, 2), 40.37, "plafond pour ce modele")
+    assert tg.tokens_per_s.mean < ceiling, (
+        f"ECHEC debit au-dessus du plafond physique : obtenu {tg.tokens_per_s.mean:.2f}, "
+        f"attendu < {ceiling:.2f}"
+    )
 
 
 def test_handmade_file():
